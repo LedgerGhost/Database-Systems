@@ -1,0 +1,6 @@
+visitor_id	visitor_first_name	visitor_last_name	artist_name	total_score
+107		Jasmine			Oconnor			Cruz Group	10
+537		Brian			Hunter			Diana Myers	9
+109		Joann			Fisher			Diana Myers	8
+550		Marissa			Perry			Diana Myers	7
+107		Jasmine			Oconnor			Smith and Sons	6

@@ -1,0 +1,9 @@
+artist_id	artist_name	festival_count
+16		Jay Caldwell		2
+17		Michael Barrera		2
+18		April Mcconnell		2
+20		Richard Williams	2
+23		Sergio Chung DDS	2
+25		Melody Carpenter	2
+30		David Underwood		2
+32		Jason Wells		2

@@ -1,0 +1,2 @@
+artist_id	artist_name	avg_artist_performance_score	avg_overall_impression_score
+40		Diana Myers		3.2500				3.5000

@@ -1,0 +1,1643 @@
+create table artist
+(
+    artist_id         int auto_increment
+        primary key,
+    name              varchar(255)         not null,
+    is_band           tinyint(1) default 0 not null,
+    artist_username   varchar(255)         null,
+    date_of_birth     date                 null,
+    webpage           varchar(255)         null,
+    instagram_link    varchar(255)         null,
+    image_link        varchar(255)         null,
+    image_description text                 null,
+    constraint artist_username
+        unique (artist_username)
+);
+
+create table bandmember
+(
+    band_id     int  not null,
+    member_id   int  not null,
+    joined_date date null,
+    left_date   date null,
+    primary key (band_id, member_id),
+    constraint bandmember_ibfk_1
+        foreign key (band_id) references artist (artist_id),
+    constraint bandmember_ibfk_2
+        foreign key (member_id) references artist (artist_id),
+    check (`band_id` <> `member_id`)
+);
+
+create index member_id
+    on bandmember (member_id);
+
+create table equipmentcategory
+(
+    category_id  int auto_increment
+        primary key,
+    category_key varchar(50) not null,
+    constraint category_key
+        unique (category_key)
+);
+
+create table experiencelevel
+(
+    level_id    int auto_increment
+        primary key,
+    level_name  varchar(50) not null,
+    level_order int         not null,
+    constraint level_name
+        unique (level_name)
+);
+
+create table genre
+(
+    genre_id   int auto_increment
+        primary key,
+    genre_name varchar(100) not null,
+    constraint genre_name
+        unique (genre_name)
+);
+
+create table artist_genre
+(
+    artist_id int not null,
+    genre_id  int not null,
+    primary key (artist_id, genre_id),
+    constraint artist_genre_ibfk_1
+        foreign key (artist_id) references artist (artist_id),
+    constraint artist_genre_ibfk_2
+        foreign key (genre_id) references genre (genre_id)
+);
+
+create index genre_id
+    on artist_genre (genre_id);
+
+create table location
+(
+    location_id            int auto_increment
+        primary key,
+    address                varchar(255)  not null,
+    geographical_latitude  decimal(9, 6) null,
+    geographical_longitude decimal(9, 6) null,
+    city                   varchar(100)  not null,
+    country                varchar(100)  not null,
+    continent              varchar(100)  not null
+);
+
+create table festival
+(
+    festival_id         int auto_increment
+        primary key,
+    name                varchar(255) not null,
+    year                int          not null,
+    location_id         int          not null,
+    festival_start_date date         not null,
+    days_count          int          not null,
+    image_link          varchar(255) null,
+    image_description   text         null,
+    constraint name
+        unique (name, location_id),
+    constraint festival_ibfk_1
+        foreign key (location_id) references location (location_id)
+);
+
+create index location_id
+    on festival (location_id);
+
+create definer = root@localhost trigger prevent_duplicate_festivals_in_the_same_year
+    before insert
+    on festival
+    for each row
+BEGIN
+
+    IF EXISTS (
+        SELECT 1
+        FROM Festival
+        WHERE year = NEW.year
+        OR location_id = NEW.location_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'A festival with the same name, year, and location already exists.';
+    END IF;
+END;
+
+create definer = root@localhost trigger prevent_festival_deletes
+    before delete
+    on festival
+    for each row
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Deletes are not allowed on the Festival table.';
+END;
+
+create definer = root@localhost trigger prevent_festival_updates
+    before update
+    on festival
+    for each row
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Updates are not allowed on the Festival table.';
+END;
+
+create table paymentmethod
+(
+    payment_method_id int auto_increment
+        primary key,
+    method_name       varchar(50) not null,
+    constraint method_name
+        unique (method_name)
+);
+
+create table performancetype
+(
+    type_id   int auto_increment
+        primary key,
+    type_name varchar(50) not null,
+    constraint type_name
+        unique (type_name)
+);
+
+create table personnelcategory
+(
+    category_id   int auto_increment
+        primary key,
+    category_name varchar(100) not null,
+    constraint category_name
+        unique (category_name)
+);
+
+create table personnel
+(
+    personnel_id        int auto_increment
+        primary key,
+    name                varchar(255) not null,
+    age                 int          null,
+    role                varchar(100) not null,
+    category_id         int          not null,
+    experience_level_id int          not null,
+    image_link          varchar(255) null,
+    image_description   text         null,
+    constraint personnel_ibfk_1
+        foreign key (category_id) references personnelcategory (category_id),
+    constraint personnel_ibfk_2
+        foreign key (experience_level_id) references experiencelevel (level_id)
+);
+
+create index category_id
+    on personnel (category_id);
+
+create index experience_level_id
+    on personnel (experience_level_id);
+
+create table stage
+(
+    stage_id          int auto_increment
+        primary key,
+    name              varchar(255) not null,
+    description       text         null,
+    capacity          int          not null,
+    location_id       int          null,
+    image_link        varchar(255) null,
+    image_description text         null,
+    constraint stage_ibfk_1
+        foreign key (location_id) references location (location_id)
+);
+
+create table equipment
+(
+    equipment_id      int auto_increment
+        primary key,
+    name              varchar(255) not null,
+    category_id       int          not null,
+    description       text         null,
+    quantity          int          not null,
+    stage_id          int          not null,
+    image_link        varchar(255) null,
+    image_description text         null,
+    constraint equipment_ibfk_1
+        foreign key (stage_id) references stage (stage_id),
+    constraint fk_equipment_category
+        foreign key (category_id) references equipmentcategory (category_id)
+);
+
+create index stage_id
+    on equipment (stage_id);
+
+create table event
+(
+    event_id         int auto_increment
+        primary key,
+    festival_id      int           not null,
+    stage_id         int           not null,
+    event_date       date          not null,
+    tickets_sold     int default 0 null,
+    vip_tickets_sold int default 0 null,
+    constraint event_ibfk_1
+        foreign key (festival_id) references festival (festival_id),
+    constraint event_ibfk_2
+        foreign key (stage_id) references stage (stage_id)
+);
+
+create index idx_event_festival
+    on event (festival_id);
+
+create index stage_id
+    on event (stage_id);
+
+create definer = root@localhost trigger chk_event_within_festival
+    before insert
+    on event
+    for each row
+BEGIN
+    DECLARE fest_start DATE;
+    DECLARE fest_days  INT;
+    DECLARE fest_last  DATE;
+
+
+    SELECT f.festival_start_date, f.days_count
+      INTO fest_start, fest_days
+      FROM Festival f
+     WHERE f.festival_id = NEW.festival_id;
+
+    IF fest_start IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Invalid festival_id: festival not found.';
+    END IF;
+
+
+    SET fest_last = DATE_ADD(fest_start, INTERVAL (fest_days - 1) DAY);
+
+
+    IF NEW.event_date < fest_start OR NEW.event_date > fest_last THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Event date must fall within the festival dates.';
+    END IF;
+END;
+
+create table event_personnel
+(
+    event_id     int not null,
+    personnel_id int not null,
+    primary key (event_id, personnel_id),
+    constraint event_personnel_ibfk_1
+        foreign key (event_id) references event (event_id),
+    constraint event_personnel_ibfk_2
+        foreign key (personnel_id) references personnel (personnel_id)
+);
+
+create index personnel_id
+    on event_personnel (personnel_id);
+
+create definer = root@localhost trigger enforce_personnel_requirements
+    before insert
+    on event_personnel
+    for each row
+BEGIN
+    DECLARE all_events_meet_requirements BOOLEAN DEFAULT TRUE;
+    DECLARE stage_capacity INT;
+    DECLARE required_security INT;
+    DECLARE required_support INT;
+    DECLARE current_security_count INT;
+    DECLARE current_support_count INT;
+    DECLARE new_personnel_category_name VARCHAR(100);
+
+    SELECT s.capacity INTO stage_capacity
+    FROM Event e
+    JOIN Stage s ON e.stage_id = s.stage_id
+    WHERE e.event_id = NEW.event_id;
+
+
+    SET required_security = CEILING(stage_capacity * 0.05);
+    SET required_support = CEILING(stage_capacity * 0.02);
+
+
+    SELECT COUNT(*) INTO current_security_count
+    FROM Event_Personnel ep
+    JOIN Personnel p ON ep.personnel_id = p.personnel_id
+    JOIN PersonnelCategory pc ON p.category_id = pc.category_id
+    WHERE ep.event_id = NEW.event_id
+    AND pc.category_name = 'Security';
+
+
+    SELECT COUNT(*) INTO current_support_count
+    FROM Event_Personnel ep
+    JOIN Personnel p ON ep.personnel_id = p.personnel_id
+    JOIN PersonnelCategory pc ON p.category_id = pc.category_id
+    WHERE ep.event_id = NEW.event_id
+    AND pc.category_name = 'Support';
+
+
+    IF current_security_count < required_security OR current_support_count < required_support THEN
+
+
+
+        SELECT pc.category_name INTO new_personnel_category_name
+        FROM Personnel p
+        JOIN PersonnelCategory pc ON p.category_id = pc.category_id
+        WHERE p.personnel_id = NEW.personnel_id;
+
+
+        IF current_security_count < required_security AND new_personnel_category_name != 'Security' THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Security personnel requirement must be met first (5% of stage capacity)';
+        END IF;
+
+
+        IF current_security_count >= required_security AND
+           current_support_count < required_support AND
+           new_personnel_category_name != 'Support' THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Support personnel requirement must be met next (2% of stage capacity)';
+        END IF;
+    ELSE
+
+        IF EXISTS (
+            SELECT 1
+            FROM Event e
+            JOIN Stage s ON e.stage_id = s.stage_id
+            LEFT JOIN (
+                -- Count security personnel per event
+                SELECT
+                    ep.event_id,
+                    COUNT(*) AS security_count
+                FROM
+                    Event_Personnel ep
+                JOIN
+                    Personnel p ON ep.personnel_id = p.personnel_id
+                JOIN
+                    PersonnelCategory pc ON p.category_id = pc.category_id
+                WHERE
+                    pc.category_name = 'Security'
+                GROUP BY
+                    ep.event_id
+            ) sec ON e.event_id = sec.event_id -- <---- difference
+            LEFT JOIN (
+                -- Count support personnel per event
+                SELECT
+                    ep.event_id,
+                    COUNT(*) AS support_count
+                FROM
+                    Event_Personnel ep
+                JOIN
+                    Personnel p ON ep.personnel_id = p.personnel_id
+                JOIN
+                    PersonnelCategory pc ON p.category_id = pc.category_id
+                WHERE
+                    pc.category_name = 'Support'
+                GROUP BY
+                    ep.event_id
+            ) sup ON e.event_id = sup.event_id -- <---- difference
+            WHERE
+                (COALESCE(sec.security_count, 0) < CEILING(s.capacity * 0.05) OR
+                 COALESCE(sup.support_count, 0) < CEILING(s.capacity * 0.02))
+                AND e.event_id != NEW.event_id
+        ) THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Cannot add personnel to this event until all other events meet security (5%) and support (2%) requirements';
+        END IF;
+    END IF;
+END;
+
+create definer = root@localhost trigger trg_event_personnel_before_delete
+    before delete
+    on event_personnel
+    for each row
+BEGIN
+  DECLARE stage_cap    INT;
+  DECLARE req_sec      INT;
+  DECLARE req_sup      INT;
+  DECLARE cnt_sec      INT DEFAULT 0;
+  DECLARE cnt_sup      INT DEFAULT 0;
+
+
+  SELECT S.capacity
+    INTO stage_cap
+    FROM Event E
+    JOIN Stage S ON E.stage_id = S.stage_id
+   WHERE E.event_id = OLD.event_id;
+
+
+  SET req_sec = CEIL(stage_cap * 0.05);
+  SET req_sup = CEIL(stage_cap * 0.02);
+
+
+  SELECT
+    SUM(CASE WHEN C.category_name = 'Security' THEN 1 ELSE 0 END),
+    SUM(CASE WHEN C.category_name = 'Support'  THEN 1 ELSE 0 END)
+  INTO
+    cnt_sec,
+    cnt_sup
+  FROM Event_Personnel EP
+  JOIN Personnel         P ON EP.personnel_id = P.personnel_id
+  JOIN PersonnelCategory C ON P.category_id   = C.category_id
+  WHERE
+    EP.event_id = OLD.event_id
+    AND EP.personnel_id <> OLD.personnel_id;
+
+
+  IF cnt_sec < req_sec THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Cannot remove security staff: minimum coverage violated';
+  END IF;
+
+  IF cnt_sup < req_sup THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Cannot remove support staff: minimum coverage violated';
+  END IF;
+END;
+
+create table performance
+(
+    performance_id   int auto_increment
+        primary key,
+    event_id         int           not null,
+    start_time       timestamp     not null,
+    end_time         timestamp     not null,
+    duration_minutes int           not null,
+    break            int default 5 not null,
+    type_id          int           not null,
+    constraint unique_event_start_time
+        unique (event_id, start_time),
+    constraint performance_ibfk_1
+        foreign key (event_id) references event (event_id),
+    constraint performance_ibfk_2
+        foreign key (type_id) references performancetype (type_id),
+    constraint chk_duration
+        check ((`duration_minutes` = timestampdiff(MINUTE, `start_time`, `end_time`)) and
+               (`duration_minutes` <= 180) and (`end_time` > `start_time`)),
+    check ((`duration_minutes` = timestampdiff(MINUTE, `start_time`, `end_time`)) and (`duration_minutes` <= 180))
+);
+
+create table artist_performance
+(
+    artist_id      int not null,
+    performance_id int not null,
+    primary key (artist_id, performance_id),
+    constraint uq_performance_id
+        unique (performance_id),
+    constraint artist_performance_ibfk_1
+        foreign key (artist_id) references artist (artist_id),
+    constraint artist_performance_ibfk_2
+        foreign key (performance_id) references performance (performance_id)
+);
+
+create definer = root@localhost trigger prevent_four_consecutive_years
+    before insert
+    on artist_performance
+    for each row
+BEGIN
+    DECLARE v_fest_year  INT;
+    DECLARE v_fest_name  VARCHAR(255);
+    DECLARE v_prev_count INT;
+
+
+    SELECT f.`year`,
+           f.`name`
+      INTO v_fest_year,
+           v_fest_name
+      FROM Festival  AS f
+      JOIN Event     AS e ON e.festival_id   = f.festival_id
+      JOIN Performance AS p ON p.event_id    = e.event_id
+     WHERE p.performance_id = NEW.performance_id
+     LIMIT 1;
+
+
+    SELECT COUNT(DISTINCT f2.`year`)
+      INTO v_prev_count
+      FROM Artist_Performance ap
+      JOIN Performance  p2 ON p2.performance_id = ap.performance_id
+      JOIN Event        e2 ON e2.event_id       = p2.event_id
+      JOIN Festival     f2 ON f2.festival_id    = e2.festival_id
+     WHERE ap.artist_id = NEW.artist_id
+       AND f2.`name`    = v_fest_name
+       AND f2.`year`    IN (v_fest_year - 1,
+                            v_fest_year - 2,
+                            v_fest_year - 3);
+
+
+    IF v_prev_count = 3 THEN
+        SIGNAL SQLSTATE '45000'
+               SET MESSAGE_TEXT =
+               'Artist cannot perform at the same festival three consecutive years';
+    END IF;
+END;
+
+create definer = root@localhost trigger prevent_four_consecutive_years_update
+    before update
+    on artist_performance
+    for each row
+BEGIN
+        DECLARE v_fest_year  INT;
+        DECLARE v_fest_name  VARCHAR(255);
+        DECLARE v_prev_count INT;
+
+
+    IF NEW.artist_id != OLD.artist_id OR NEW.performance_id != OLD.performance_id THEN
+
+
+        SELECT f.`year`, f.`name`
+        INTO v_fest_year, v_fest_name
+        FROM Festival AS f
+        JOIN Event AS e ON e.festival_id = f.festival_id
+        JOIN Performance AS p ON p.event_id = e.event_id
+        WHERE p.performance_id = NEW.performance_id
+        LIMIT 1;
+
+        SELECT COUNT(DISTINCT f2.`year`)
+        INTO v_prev_count
+        FROM Artist_Performance ap
+        JOIN Performance p2 ON p2.performance_id = ap.performance_id
+        JOIN Event e2 ON e2.event_id = p2.event_id
+        JOIN Festival f2 ON f2.festival_id = e2.event_id
+        WHERE ap.artist_id = NEW.artist_id
+        AND f2.`name` = v_fest_name
+        AND f2.`year` IN (v_fest_year - 1,
+                          v_fest_year - 2,
+                          v_fest_year - 3);
+
+        IF v_prev_count = 3 THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Artist cannot perform at the same festival three consecutive years';
+        END IF;
+    END IF;
+END;
+
+create definer = root@localhost trigger trg_artist_performance_check_overlap
+    before insert
+    on artist_performance
+    for each row
+BEGIN
+    DECLARE start_time_new DATETIME;
+    DECLARE end_time_new DATETIME;
+
+
+    SELECT start_time, end_time
+    INTO start_time_new, end_time_new
+    FROM Performance
+    WHERE performance_id = NEW.performance_id;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM Artist_Performance ap
+        INNER JOIN Performance p ON ap.performance_id = p.performance_id
+        WHERE ap.artist_id = NEW.artist_id
+        AND (
+            (start_time_new BETWEEN p.start_time AND p.end_time) OR
+            (end_time_new BETWEEN p.start_time AND p.end_time) OR
+            (p.start_time BETWEEN start_time_new AND end_time_new)
+        )
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Artist is already scheduled in another performance during this time.';
+    END IF;
+END;
+
+create definer = root@localhost trigger trg_artist_performance_check_overlap_update
+    before update
+    on artist_performance
+    for each row
+BEGIN
+    DECLARE start_time_new DATETIME;
+    DECLARE end_time_new DATETIME;
+
+
+    SELECT start_time, end_time INTO start_time_new, end_time_new
+    FROM Performance
+    WHERE performance_id = NEW.performance_id;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM Artist_Performance ap
+        INNER JOIN Performance p ON ap.performance_id = p.performance_id
+        WHERE ap.artist_id = NEW.artist_id
+        AND ap.performance_id != OLD.performance_id
+        AND (
+            (start_time_new BETWEEN p.start_time AND p.end_time) OR
+            (end_time_new BETWEEN p.start_time AND p.end_time) OR
+            (p.start_time BETWEEN start_time_new AND end_time_new)
+        )
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Artist is already scheduled in another performance during this time.';
+    END IF;
+
+END;
+
+create index idx_perf_event_end
+    on performance (event_id, end_time);
+
+create index idx_perf_event_start
+    on performance (event_id, start_time);
+
+create index idx_performance_event
+    on performance (event_id, performance_id);
+
+create index idx_performance_event_times
+    on performance (event_id, start_time, end_time);
+
+create index type_id
+    on performance (type_id);
+
+create definer = root@localhost trigger prevent_overlap_on_performance_update
+    before update
+    on performance
+    for each row
+BEGIN
+
+    DECLARE new_occ_end DATETIME;
+    DECLARE new_stage_id INT;
+    DECLARE event_day   DATE;
+    SET new_occ_end = DATE_ADD(NEW.end_time, INTERVAL NEW.break MINUTE);
+
+    SELECT e.event_date, e.stage_id
+      INTO event_day, new_stage_id
+      FROM Event e
+     WHERE e.event_id = NEW.event_id;
+
+    IF DATE(NEW.start_time) <> event_day THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Performance start_time must fall on the same day as the event.';
+    END IF;
+
+    IF new_occ_end >= DATE_ADD(DATE(NEW.start_time), INTERVAL 1 DAY) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Performance may not extend past 23:59 of the same day.';
+    END IF;
+
+    IF EXISTS (
+  SELECT 1
+  FROM Performance p
+  JOIN Event       e  ON e.event_id = p.event_id
+  WHERE e.stage_id = new_stage_id
+  AND p.performance_id != NEW.performance_id
+    AND (
+      NEW.start_time BETWEEN p.start_time AND DATE_ADD(p.end_time, INTERVAL p.break MINUTE)
+      OR new_occ_end BETWEEN p.start_time AND DATE_ADD(p.end_time, INTERVAL p.break MINUTE)
+      OR p.start_time BETWEEN NEW.start_time AND new_occ_end
+    )
+) THEN
+  SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Timing conflict: new performance overlaps or spans an existing one.';
+END IF;
+END;
+
+create definer = root@localhost trigger prevent_performance_overlap
+    before insert
+    on performance
+    for each row
+BEGIN
+
+    DECLARE new_occ_end DATETIME;
+    DECLARE new_stage_id INT;
+    DECLARE new_event_date DATE;
+    
+    SET new_occ_end = DATE_ADD(NEW.end_time, INTERVAL NEW.break MINUTE);
+
+    SELECT stage_id, event_date
+      INTO new_stage_id, new_event_date
+      FROM Event
+     WHERE event_id = NEW.event_id;
+
+    IF new_occ_end >= DATE_ADD(DATE(NEW.start_time), INTERVAL 1 DAY) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Performance may not extend past 23:59 of the same day.';
+    END IF;
+
+
+    IF EXISTS (
+        SELECT 1
+        FROM   Performance p
+        JOIN   Event e ON e.event_id = p.event_id
+        WHERE  e.stage_id   = new_stage_id
+          AND  e.event_date = new_event_date
+          AND  NEW.start_time < DATE_ADD(p.end_time, INTERVAL p.break MINUTE)
+          AND  new_occ_end  > p.start_time
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+          SET MESSAGE_TEXT = 'Timing conflict: new performance overlaps an existing one.';
+    END IF;
+END;
+
+create index location_id
+    on stage (location_id);
+
+create table subgenre
+(
+    subgenre_id   int auto_increment
+        primary key,
+    subgenre_name varchar(100) not null,
+    genre_id      int          not null,
+    constraint subgenre_name
+        unique (subgenre_name, genre_id),
+    constraint subgenre_ibfk_1
+        foreign key (genre_id) references genre (genre_id)
+);
+
+create table artist_subgenre
+(
+    artist_id   int not null,
+    subgenre_id int not null,
+    primary key (artist_id, subgenre_id),
+    constraint artist_subgenre_ibfk_1
+        foreign key (artist_id) references artist (artist_id),
+    constraint artist_subgenre_ibfk_2
+        foreign key (subgenre_id) references subgenre (subgenre_id)
+);
+
+create index subgenre_id
+    on artist_subgenre (subgenre_id);
+
+create definer = root@localhost trigger trg_artist_validate_subgenre_before_insert
+    before insert
+    on artist_subgenre
+    for each row
+BEGIN
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM Artist_Genre ag
+        JOIN SubGenre sg ON sg.genre_id = ag.genre_id
+        WHERE ag.artist_id = NEW.artist_id
+        AND sg.subgenre_id = NEW.subgenre_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Subgenre not associated with artist genres';
+    END IF;
+END;
+
+create definer = root@localhost trigger trg_artist_validate_subgenre_before_update
+    before update
+    on artist_subgenre
+    for each row
+BEGIN
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM Artist_Genre ag
+        JOIN SubGenre sg ON sg.genre_id = ag.genre_id
+        WHERE ag.artist_id = NEW.artist_id
+        AND sg.subgenre_id = NEW.subgenre_id
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Subgenre not associated with artist genres';
+    END IF;
+END;
+
+create index genre_id
+    on subgenre (genre_id);
+
+create table ticketcategory
+(
+    category_id   int auto_increment
+        primary key,
+    category_name varchar(50) not null,
+    constraint category_name
+        unique (category_name)
+);
+
+create table eventticketpricing
+(
+    pricing_id         int auto_increment
+        primary key,
+    event_id           int            not null,
+    ticket_category_id int            not null,
+    price              decimal(10, 2) not null,
+    constraint event_id
+        unique (event_id, ticket_category_id),
+    constraint eventticketpricing_ibfk_1
+        foreign key (event_id) references event (event_id),
+    constraint eventticketpricing_ibfk_2
+        foreign key (ticket_category_id) references ticketcategory (category_id)
+);
+
+create index ticket_category_id
+    on eventticketpricing (ticket_category_id);
+
+create table visitor
+(
+    visitor_id        int auto_increment
+        primary key,
+    first_name        varchar(255) not null,
+    last_name         varchar(255) not null,
+    age               int          null,
+    email             varchar(255) null,
+    phone_number      varchar(20)  null,
+    image_link        varchar(255) null,
+    image_description text         null
+);
+
+create table rating
+(
+    rating_id                int auto_increment
+        primary key,
+    visitor_id               int                                not null,
+    performance_id           int                                not null,
+    artist_performance_score int                                not null,
+    sound_lighting_score     int                                not null,
+    stage_presence_score     int                                not null,
+    organization_score       int                                not null,
+    comment                  text                               null,
+    rating_timestamp         datetime default CURRENT_TIMESTAMP null,
+    overall_impression_score int                                not null,
+    constraint visitor_id
+        unique (visitor_id, performance_id),
+    constraint rating_ibfk_1
+        foreign key (visitor_id) references visitor (visitor_id),
+    constraint rating_ibfk_2
+        foreign key (performance_id) references performance (performance_id),
+    constraint overall_score_check
+        check ((`overall_impression_score` >= 1) and (`overall_impression_score` <= 5)),
+    check ((`artist_performance_score` >= 1) and (`artist_performance_score` <= 5)),
+    check ((`sound_lighting_score` >= 1) and (`sound_lighting_score` <= 5)),
+    check ((`stage_presence_score` >= 1) and (`stage_presence_score` <= 5)),
+    check ((`organization_score` >= 1) and (`organization_score` <= 5))
+);
+
+create index idx_rating_visitor_performance_scores
+    on rating (visitor_id, performance_id, artist_performance_score, sound_lighting_score, stage_presence_score,
+               organization_score, overall_impression_score);
+
+create index performance_id
+    on rating (performance_id);
+
+create definer = root@localhost trigger trg_valid_rating_before_insert
+    before insert
+    on rating
+    for each row
+BEGIN
+    DECLARE event_id_for_performance INT;
+    DECLARE has_scanned_ticket INT DEFAULT 0;
+
+
+    SELECT event_id INTO event_id_for_performance
+    FROM Performance
+    WHERE performance_id = NEW.performance_id;
+
+
+    SELECT COUNT(*) INTO has_scanned_ticket
+    FROM Ticket
+    WHERE visitor_id = NEW.visitor_id
+    AND event_id = event_id_for_performance
+    AND is_scanned = TRUE;
+
+
+    IF has_scanned_ticket = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Visitor must have a scanned ticket for the event to rate the performance.';
+    END IF;
+END;
+
+create table ticket
+(
+    ticket_id         int auto_increment
+        primary key,
+    ean13_code        varchar(13)          not null,
+    event_id          int                  not null,
+    visitor_id        int                  not null,
+    category_id       int                  not null,
+    purchase_date     date                 not null,
+    cost              decimal(10, 2)       not null,
+    payment_method_id int                  not null,
+    is_scanned        tinyint(1) default 0 null,
+    image_link        varchar(255)         null,
+    image_description text                 null,
+    constraint ean13_code
+        unique (ean13_code),
+    constraint ticket_ibfk_1
+        foreign key (event_id) references event (event_id),
+    constraint ticket_ibfk_2
+        foreign key (visitor_id) references visitor (visitor_id),
+    constraint ticket_ibfk_3
+        foreign key (category_id) references ticketcategory (category_id),
+    constraint ticket_ibfk_4
+        foreign key (payment_method_id) references paymentmethod (payment_method_id)
+);
+
+create table buyerinterest
+(
+    interest_id        int auto_increment
+        primary key,
+    visitor_id         int      not null,
+    event_id           int      null,
+    ticket_category_id int      null,
+    specific_ticket_id int      null,
+    interest_date      datetime not null,
+    additional_notes   text     null,
+    constraint buyerinterest_ibfk_1
+        foreign key (visitor_id) references visitor (visitor_id),
+    constraint buyerinterest_ibfk_2
+        foreign key (event_id) references event (event_id),
+    constraint buyerinterest_ibfk_3
+        foreign key (ticket_category_id) references ticketcategory (category_id),
+    constraint buyerinterest_ibfk_4
+        foreign key (specific_ticket_id) references ticket (ticket_id),
+    check (((`event_id` is not null) and (`ticket_category_id` is not null)) or (`specific_ticket_id` is not null))
+);
+
+create index event_id
+    on buyerinterest (event_id);
+
+create index specific_ticket_id
+    on buyerinterest (specific_ticket_id);
+
+create index ticket_category_id
+    on buyerinterest (ticket_category_id);
+
+create index visitor_id
+    on buyerinterest (visitor_id);
+
+create definer = root@localhost trigger trg_buyerinterest_before_insert_buyers_queue_enable
+    before insert
+    on buyerinterest
+    for each row
+BEGIN
+    DECLARE current_tickets_sold INT;
+    DECLARE stage_capacity INT;
+    DECLARE ticket_event_id INT;
+
+
+    IF NEW.specific_ticket_id IS NOT NULL THEN
+
+        SELECT event_id INTO ticket_event_id
+        FROM Ticket
+        WHERE ticket_id = NEW.specific_ticket_id;
+
+
+        SELECT tickets_sold INTO current_tickets_sold
+        FROM Event
+        WHERE event_id = ticket_event_id;
+
+    ELSE
+
+        SELECT tickets_sold INTO current_tickets_sold
+        FROM Event
+        WHERE event_id = NEW.event_id;
+
+
+        SET ticket_event_id = NEW.event_id;
+    END IF;
+
+
+    SELECT capacity INTO stage_capacity
+    FROM Stage S
+    JOIN Event E ON S.stage_id = E.stage_id
+    WHERE E.event_id = ticket_event_id;
+
+
+    IF current_tickets_sold < stage_capacity THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Event is not sold out yet. Cannot add buyer interest.';
+    END IF;
+
+END;
+
+create definer = root@localhost trigger trg_buyerinterest_before_insert_same_ticket
+    before insert
+    on buyerinterest
+    for each row
+BEGIN
+    DECLARE ticket_exists INT;
+    DECLARE enticing_event_id INT;
+
+
+    IF NEW.specific_ticket_id IS NOT NULL THEN
+        SELECT event_id INTO enticing_event_id
+        FROM Ticket
+        WHERE ticket_id = NEW.specific_ticket_id;
+    ELSE
+        SET enticing_event_id = NEW.event_id;
+    END IF;
+
+
+    SELECT COUNT(*) INTO ticket_exists
+    FROM Ticket
+    WHERE visitor_id = NEW.visitor_id
+      AND event_id = enticing_event_id;
+
+
+    IF ticket_exists > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Visitor already owns a ticket for this event. Cannot express interest.';
+    END IF;
+
+END;
+
+create definer = root@localhost trigger trg_buyerinterest_match_before_insert
+    before insert
+    on buyerinterest
+    for each row
+BEGIN
+    DECLARE resale_queue_id INT;
+    DECLARE resale_ticket_id INT;
+    DECLARE buyer_visitor_id INT;
+
+
+    SET buyer_visitor_id = NEW.visitor_id;
+
+
+    IF NEW.specific_ticket_id IS NOT NULL THEN
+
+
+        SELECT queue_id, ticket_id
+        INTO resale_queue_id, resale_ticket_id
+        FROM ResaleQueue
+        WHERE ticket_id = NEW.specific_ticket_id
+          AND is_sold = FALSE
+        ORDER BY queue_id ASC
+        LIMIT 1;
+
+
+        IF resale_queue_id IS NOT NULL THEN
+
+            UPDATE Ticket
+            SET visitor_id = buyer_visitor_id
+            WHERE ticket_id = resale_ticket_id;
+
+
+            DELETE FROM ResaleQueue
+            WHERE queue_id = resale_queue_id;
+
+
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Specific ticket interest matched in ResaleQueue. Ticket ownership updated and ticket removed from resale queue.';
+        END IF;
+
+    ELSE
+
+        SELECT R.queue_id, R.ticket_id
+        INTO resale_queue_id, resale_ticket_id
+        FROM ResaleQueue R
+        INNER JOIN Ticket T ON T.ticket_id = R.ticket_id
+        WHERE T.event_id = NEW.event_id
+          AND T.category_id = NEW.ticket_category_id
+          AND R.is_sold = FALSE
+        ORDER BY R.queue_id ASC
+        LIMIT 1;
+
+
+        IF resale_queue_id IS NOT NULL THEN
+
+            UPDATE Ticket
+            SET visitor_id = buyer_visitor_id
+            WHERE ticket_id = resale_ticket_id;
+
+
+            DELETE FROM ResaleQueue
+            WHERE queue_id = resale_queue_id;
+
+
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Event and category interest matched in ResaleQueue. Ticket ownership updated and ticket removed from resale queue.';
+        END IF;
+
+    END IF;
+
+END;
+
+create definer = root@localhost trigger trg_prevent_update_after_insert
+    before update
+    on buyerinterest
+    for each row
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Updates are not allowed after insert.';
+END;
+
+create table resalequeue
+(
+    queue_id       int auto_increment
+        primary key,
+    ticket_id      int                  not null,
+    listed_date    datetime             not null,
+    original_price decimal(10, 2)       not null,
+    is_sold        tinyint(1) default 0 null,
+    constraint ticket_id
+        unique (ticket_id),
+    constraint resalequeue_ibfk_1
+        foreign key (ticket_id) references ticket (ticket_id)
+);
+
+create definer = root@localhost trigger trg_resalequeue_before_insert
+    before insert
+    on resalequeue
+    for each row
+BEGIN
+    DECLARE buyer_interest_id INT;
+    DECLARE buyer_visitor_id INT;
+    DECLARE ticket_event_id INT;
+    DECLARE ticket_category_id INT;
+
+
+    SELECT event_id, category_id
+    INTO ticket_event_id, ticket_category_id
+    FROM Ticket
+    WHERE ticket_id = NEW.ticket_id;
+
+
+    SELECT interest_id, visitor_id
+    INTO buyer_interest_id, buyer_visitor_id
+    FROM BuyerInterest
+    WHERE
+        (specific_ticket_id = NEW.ticket_id)
+        OR
+        (event_id = ticket_event_id
+         AND ticket_category_id = ticket_category_id
+         AND specific_ticket_id IS NULL)
+    ORDER BY interest_id ASC
+    LIMIT 1;
+
+
+    IF buyer_interest_id IS NOT NULL THEN
+
+        UPDATE Ticket
+        SET visitor_id = buyer_visitor_id
+        WHERE ticket_id = NEW.ticket_id;
+
+
+        DELETE FROM BuyerInterest WHERE interest_id = buyer_interest_id;
+
+
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'A buyer interest was matched. Ticket ownership updated, interest record removed.';
+    END IF;
+
+END;
+
+create definer = root@localhost trigger trg_resalequeue_before_insert_sold_out
+    before insert
+    on resalequeue
+    for each row
+BEGIN
+    DECLARE current_tickets_sold INT;
+    DECLARE stage_capacity INT;
+
+
+    SELECT tickets_sold INTO current_tickets_sold
+    FROM Event
+    WHERE event_id = (SELECT event_id FROM Ticket WHERE ticket_id = NEW.ticket_id);
+
+
+    SELECT capacity INTO stage_capacity
+    FROM Stage S
+    JOIN Event E ON S.stage_id = E.stage_id
+    WHERE E.event_id = (SELECT event_id FROM Ticket WHERE ticket_id = NEW.ticket_id);
+
+
+    IF current_tickets_sold < stage_capacity THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Event is not sold out yet. Cannot add ticket to resale queue.';
+    END IF;
+END;
+
+create definer = root@localhost trigger trg_resalequeue_prevent_update
+    before update
+    on resalequeue
+    for each row
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Updates are not allowed on the ResaleQueue table.';
+END;
+
+create definer = root@localhost trigger validate_ticket_for_resale
+    before insert
+    on resalequeue
+    for each row
+BEGIN
+    DECLARE ticket_scanned BOOLEAN;
+    DECLARE ticket_exists INT;
+
+
+    SELECT COUNT(*) INTO ticket_exists
+    FROM ResaleQueue
+    WHERE ticket_id = NEW.ticket_id;
+
+
+    SELECT is_scanned INTO ticket_scanned
+    FROM Ticket
+    WHERE ticket_id = NEW.ticket_id;
+
+
+    IF ticket_scanned = TRUE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot resell a ticket that has already been scanned/used';
+    END IF;
+
+
+    IF NEW.listed_date IS NULL THEN
+        SET NEW.listed_date = NOW();
+    END IF;
+
+
+    SET NEW.original_price = (
+        SELECT cost
+        FROM Ticket
+        WHERE ticket_id = NEW.ticket_id
+    );
+END;
+
+create index category_id
+    on ticket (category_id);
+
+create index event_id
+    on ticket (event_id);
+
+create index idx_ticket_visitor_scanned_event
+    on ticket (visitor_id, is_scanned, event_id);
+
+create index payment_method_id
+    on ticket (payment_method_id);
+
+create definer = root@localhost trigger enforce_ticket_pricing
+    before insert
+    on ticket
+    for each row
+BEGIN
+    DECLARE expected_price DECIMAL(10,2);
+    DECLARE existing_event_price DECIMAL(10,2);
+    DECLARE other_event_price DECIMAL(10,2);
+    DECLARE fest_id INT;
+    DECLARE event_day DATE;
+    DECLARE other_event_day DATE;
+    DECLARE other_event_id INT;
+
+
+    SELECT festival_id, event_date
+    INTO fest_id, event_day
+    FROM Event
+    WHERE event_id = NEW.event_id;
+
+
+    SELECT price INTO expected_price
+    FROM EventTicketPricing
+    WHERE event_id = NEW.event_id AND ticket_category_id = NEW.category_id
+    LIMIT 1;
+
+
+    IF expected_price IS NULL THEN
+        -- Insert the price into the pricing table
+        INSERT INTO EventTicketPricing (event_id, ticket_category_id, price)
+        VALUES (NEW.event_id, NEW.category_id, NEW.cost);
+
+
+        SELECT e.event_id, e.event_date
+        INTO other_event_id, other_event_day
+        FROM Event e
+        WHERE e.festival_id = fest_id
+          AND e.event_id != NEW.event_id
+        LIMIT 1;
+
+        IF other_event_id IS NOT NULL THEN
+
+            SELECT price INTO other_event_price
+            FROM EventTicketPricing
+            WHERE event_id = other_event_id AND ticket_category_id = NEW.category_id;
+
+
+            IF other_event_price IS NOT NULL AND other_event_price = NEW.cost THEN
+                SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Ticket prices must be different for different days of the same festival';
+            END IF;
+        END IF;
+    ELSE
+        
+        IF NEW.cost != expected_price THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Ticket prices must be consistent for the same event and category';
+        END IF;
+    END IF;
+end;
+
+create definer = root@localhost trigger prevent_scanning_future_event_tickets
+    before update
+    on ticket
+    for each row
+BEGIN
+    DECLARE event_date DATE;
+
+    IF NEW.is_scanned = TRUE AND OLD.is_scanned = FALSE THEN
+
+
+
+        SELECT e.event_date INTO event_date
+        FROM Event e
+        WHERE e.event_id = NEW.event_id;
+
+
+        IF event_date > CURDATE() THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Cannot scan a ticket for a future event. Tickets can only be scanned on or after the event date.';
+        END IF;
+    END IF;
+END;
+
+create definer = root@localhost trigger trg_ticket_one_ticket_per_visitor_before_insert
+    before insert
+    on ticket
+    for each row
+BEGIN
+    DECLARE ticket_count INT;
+
+    SELECT COUNT(*) INTO ticket_count
+    FROM Ticket
+    WHERE visitor_id = NEW.visitor_id
+      AND event_id = NEW.event_id;
+
+    IF ticket_count > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Visitor already has a ticket for this event on the same day.';
+    END IF;
+
+END;
+
+create definer = root@localhost trigger trg_ticket_or_VIP_sold_before_insert_sold_out
+    before insert
+    on ticket
+    for each row
+BEGIN
+    DECLARE stage_capacity INT;
+    DECLARE current_tickets_sold INT;
+    DECLARE current_vip_tickets_sold INT;
+    DECLARE vip_category_id INT;
+
+
+    SELECT capacity INTO stage_capacity
+    FROM Stage S
+    JOIN Event E ON S.stage_id = E.stage_id
+    WHERE E.event_id = NEW.event_id;
+
+
+    SELECT tickets_sold INTO current_tickets_sold
+    FROM Event
+    WHERE event_id = NEW.event_id;
+
+
+    SELECT vip_tickets_sold INTO current_vip_tickets_sold
+    FROM Event
+    WHERE event_id = NEW.event_id;
+
+
+    SELECT category_id INTO vip_category_id
+    FROM TicketCategory
+    WHERE category_name = 'VIP';
+
+
+    IF NEW.category_id = vip_category_id THEN
+
+        IF (current_vip_tickets_sold + 1) > (stage_capacity * 0.1) THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Cannot add VIP ticket. Exceeds VIP ticket limit of 10% of stage capacity.';
+        END IF;
+    END IF;
+
+
+    IF (current_tickets_sold + 1) > stage_capacity THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot add ticket. Exceeds stage capacity.';
+    END IF;
+
+END;
+
+create definer = root@localhost trigger trg_ticket_prevent_delete
+    before delete
+    on ticket
+    for each row
+BEGIN
+    SIGNAL SQLSTATE '45000'
+    SET MESSAGE_TEXT = 'Deletes are not allowed on the Ticket table.';
+END;
+
+create definer = root@localhost trigger trg_update_ticket_VIP_sold_after_insert
+    after insert
+    on ticket
+    for each row
+BEGIN
+    DECLARE vip_category_id INT;
+
+
+    SELECT category_id INTO vip_category_id
+    FROM TicketCategory
+    WHERE category_name = 'VIP';
+
+
+    UPDATE Event
+    SET tickets_sold = tickets_sold + 1
+    WHERE event_id = NEW.event_id;
+
+
+    IF NEW.category_id = vip_category_id THEN
+        UPDATE Event
+        SET vip_tickets_sold = vip_tickets_sold + 1
+        WHERE event_id = NEW.event_id;
+    END IF;
+END;
+
+create definer = root@localhost view eventschedule as
+select `e`.`event_id` AS                                                                                            `event_id`,
+       `e`.`event_date` AS                                                                                          `event_date`,
+       `f`.`name` AS                                                                                                `festival_name`,
+       `s`.`name` AS                                                                                                `stage_name`,
+       `p`.`performance_id` AS                                                                                      `performance_id`,
+       `p`.`start_time` AS                                                                                          `start_time`,
+       `p`.`end_time` AS                                                                                            `end_time`,
+       `p`.`duration_minutes` AS                                                                                    `performance_duration`,
+       `a`.`name` AS                                                                                                `artist_name`,
+       `pt`.`type_name` AS                                                                                          `performance_type`,
+       lead(`p`.`start_time`)
+            OVER (PARTITION BY `e`.`event_id` ORDER BY `p`.`start_time` ) AS                                        `next_start`,
+       timestampdiff(MINUTE, `p`.`end_time`, lead(`p`.`start_time`)
+                                                  OVER (PARTITION BY `e`.`event_id` ORDER BY `p`.`start_time` )) AS `break_after`
+from ((((((`pulse_university`.`event` `e` join `pulse_university`.`festival` `f`
+           on ((`e`.`festival_id` = `f`.`festival_id`))) join `pulse_university`.`stage` `s`
+          on ((`e`.`stage_id` = `s`.`stage_id`))) join `pulse_university`.`performance` `p`
+         on ((`e`.`event_id` = `p`.`event_id`))) join `pulse_university`.`artist_performance` `ap`
+        on ((`p`.`performance_id` = `ap`.`performance_id`))) join `pulse_university`.`artist` `a`
+       on ((`ap`.`artist_id` = `a`.`artist_id`))) join `pulse_university`.`performancetype` `pt`
+      on ((`p`.`type_id` = `pt`.`type_id`)))
+order by `e`.`event_date`, `s`.`name`, `p`.`start_time`;
+
+create
+    definer = root@localhost procedure CalculateAllPersonnelRequirements()
+BEGIN
+    -- Create a temporary table to store all results
+    CREATE TEMPORARY TABLE IF NOT EXISTS temp_personnel_requirements (
+        event_id INT,
+        event_date DATE,
+        stage_name VARCHAR(255),
+        stage_capacity INT,
+        required_security INT,
+        current_security INT,
+        needed_security INT,
+        required_support INT,
+        current_support INT,
+        needed_support INT
+    );
+    
+    -- Clear the table if it already has data
+    DELETE FROM temp_personnel_requirements;
+    
+    -- Insert consolidated data for all events at once
+    INSERT INTO temp_personnel_requirements
+    SELECT 
+        e.event_id,
+        e.event_date,
+        s.name AS stage_name,
+        s.capacity AS stage_capacity,
+        CEIL(s.capacity * 0.05) AS required_security,
+        IFNULL(security_counts.count, 0) AS current_security,
+        GREATEST(0, CEIL(s.capacity * 0.05) - IFNULL(security_counts.count, 0)) AS needed_security,
+        CEIL(s.capacity * 0.02) AS required_support,
+        IFNULL(support_counts.count, 0) AS current_support,
+        GREATEST(0, CEIL(s.capacity * 0.02) - IFNULL(support_counts.count, 0)) AS needed_support
+    FROM 
+        Event e
+    JOIN 
+        Stage s ON e.stage_id = s.stage_id
+    LEFT JOIN (
+        -- Subquery to count security personnel per event
+        SELECT 
+            ep.event_id,
+            COUNT(*) AS count
+        FROM 
+            Event_Personnel ep
+        JOIN 
+            Personnel p ON ep.personnel_id = p.personnel_id
+        JOIN 
+            PersonnelCategory pc ON p.category_id = pc.category_id
+        WHERE 
+            pc.category_name = 'Security'
+        GROUP BY 
+            ep.event_id
+    ) security_counts ON e.event_id = security_counts.event_id
+    LEFT JOIN (
+        -- Subquery to count support personnel per event
+        SELECT 
+            ep.event_id,
+            COUNT(*) AS count
+        FROM 
+            Event_Personnel ep
+        JOIN 
+            Personnel p ON ep.personnel_id = p.personnel_id
+        JOIN 
+            PersonnelCategory pc ON p.category_id = pc.category_id
+        WHERE 
+            pc.category_name = 'Support'
+        GROUP BY 
+            ep.event_id
+    ) support_counts ON e.event_id = support_counts.event_id;
+    
+    -- Display the final result table
+    SELECT 
+        t.event_id AS 'Event ID',
+        t.event_date AS 'Event Date',
+        t.stage_name AS 'Stage',
+        t.stage_capacity AS 'Stage Capacity',
+        t.required_security AS 'Required Security Personnel',
+        t.current_security AS 'Current Security Personnel',
+        t.needed_security AS 'Additional Security Needed',
+        t.required_support AS 'Required Support Personnel',
+        t.current_support AS 'Current Support Personnel',
+        t.needed_support AS 'Additional Support Needed'
+    FROM 
+        temp_personnel_requirements t
+    ORDER BY 
+        t.event_id;
+    
+    -- Clean up
+    DROP TEMPORARY TABLE IF EXISTS temp_personnel_requirements;
+END;
+
+create
+    definer = root@localhost procedure CheckPerformancesForVisitors(IN start_visitor_id int)
+BEGIN
+    DECLARE v_visitor_id INT;
+    DECLARE v_counter INT DEFAULT 1;
+    
+    -- Create a temporary table with a unique name to avoid conflicts
+    DROP TEMPORARY TABLE IF EXISTS temp_performance_results_check;
+    CREATE TEMPORARY TABLE temp_performance_results_check (
+        visitor_id INT,
+        performance_id INT
+    );
+    
+    -- Start with the given visitor_id
+    SET v_visitor_id = start_visitor_id;
+    
+    -- Loop through visitors
+    WHILE v_counter <= 600 DO
+        -- Insert the results for this visitor_id into the temporary table
+        INSERT INTO temp_performance_results_check (visitor_id, performance_id)
+        SELECT v_visitor_id, p.performance_id
+        FROM Performance p
+        JOIN Ticket t ON p.event_id = t.event_id
+        WHERE t.visitor_id = v_visitor_id
+        AND t.is_scanned = 1
+        AND p.performance_id=100;
+        
+        -- Increment the counter and visitor_id
+        SET v_counter = v_counter + 1;
+        SET v_visitor_id = v_visitor_id + 1;
+    END WHILE;
+    
+    -- Display the results
+    SELECT * FROM temp_performance_results_check
+    ORDER BY visitor_id, performance_id;
+    
+    -- Clean up
+    DROP TEMPORARY TABLE IF EXISTS temp_performance_results_check;
+END;
+
+create
+    definer = root@localhost procedure reset_auto_increment(IN p_schema varchar(64))
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE t_name VARCHAR(64);
+    DECLARE pk_col VARCHAR(64);
+    DECLARE next_val INT;
+
+    -- Cursor for auto-increment tables and their PK columns
+    DECLARE cur CURSOR FOR
+        SELECT
+            t.TABLE_NAME,
+            c.COLUMN_NAME
+        FROM
+            INFORMATION_SCHEMA.TABLES t
+        JOIN
+            INFORMATION_SCHEMA.COLUMNS c ON t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_SCHEMA = c.TABLE_SCHEMA
+        WHERE
+            t.TABLE_SCHEMA = p_schema
+            AND c.EXTRA LIKE '%auto_increment%'
+            AND c.COLUMN_KEY = 'PRI';
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    -- Disable FK checks
+    SET FOREIGN_KEY_CHECKS = 0;
+
+    OPEN cur;
+    read_loop: LOOP
+        FETCH cur INTO t_name, pk_col;
+        IF done THEN LEAVE read_loop; END IF;
+
+        -- Get current max value + 1 (or 1 if table is empty)
+        SET @sql = CONCAT('SELECT IFNULL(MAX(`', pk_col, '`) + 1, 1) INTO @next_val FROM `', p_schema, '`.`', t_name, '`');
+        PREPARE stmt FROM @sql;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+
+        -- Reset auto_increment value
+        SET @sql = CONCAT('ALTER TABLE `', p_schema, '`.`', t_name, '` AUTO_INCREMENT = ', @next_val);
+        PREPARE stmt FROM @sql;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+
+        -- Debug output (optional)
+        SELECT CONCAT('Reset auto_increment for table ', t_name, ' to ', @next_val) AS message;
+    END LOOP;
+
+    CLOSE cur;
+
+    -- Re-enable FK checks
+    SET FOREIGN_KEY_CHECKS = 1;
+END;
+

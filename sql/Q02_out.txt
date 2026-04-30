@@ -1,0 +1,1 @@
+artist_id	artist_name	  genre_name	Festival_Participation30		David Underwood	      Rock		YES31		Jasmine Reynolds      Rock		YES41		Brenda Velasquez      Rock		NO42		Stephanie Clay	      Rock		NO

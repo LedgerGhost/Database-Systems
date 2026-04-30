@@ -1,0 +1,4 @@
+visitor_1_id	visitor_1_first_name	visitor_1_last_name	visitor_2_id	visitor_2_first_name	visitor_2_last_name
+901			John			Doe			902		Emily			Smith
+901			John			Doe			903		Mark			Johnson
+902			Emily			Smith			903		Mark			Johnson

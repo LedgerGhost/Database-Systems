@@ -1,0 +1,4 @@
+genre1_name	genre2_name	pair_count
+Rock		Electronic	3
+Classical	Country		1
+Country		R&B		1	
