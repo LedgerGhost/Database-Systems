@@ -38,7 +38,7 @@ The database supports the following core areas:
 |   |-- er.pdf              # Entity-relationship diagram
 |   `-- relational.pdf      # Relational schema diagram
 |-- docs/
-|   `-- report.docx         # Full project report and design rationale
+|   `-- report.pdf        # Full project report and design rationale
 |-- sql/
 |   |-- install.sql         # Schema, constraints, indexes, and triggers
 |   |-- load.sql            # Sample data population script
@@ -293,20 +293,9 @@ mysql -u root -p pulse_university < sql/Q05.sql > sql/Q05_out.txt
 
 Additional project documentation is available in:
 
-- `docs/report.docx`
+- `docs/report.pdf`
 - `diagrams/er.pdf`
 - `diagrams/relational.pdf`
 
 The report contains the full design rationale, assumptions, schema explanation,
 and supporting diagrams.
-
-## Notes for GitHub
-
-GitHub displays `README.md` automatically on the repository front page. After
-editing this file, commit and push it with:
-
-```bash
-git add README.md
-git commit -m "Improve project README"
-git push
-```
